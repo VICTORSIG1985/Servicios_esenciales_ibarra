@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Víctor Hugo Pinto Páez | Prevención de Riesgos y Geoinformación</title>
+
+  <!-- OpenLayers -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.2.1/ol.css">
+  <script src="https://cdn.jsdelivr.net/npm/ol@10.2.1/dist/ol.js"></script>
+
+  <style>
+    :root { --azul:#0f3d5c; --teal:#1b7f9e; --acento:#e76f51; --gris:#f4f6f8; --texto:#222; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; margin:0; color:var(--texto); background:var(--gris); line-height:1.5; }
+    a { color: var(--teal); }
+
+    nav { position: sticky; top:0; z-index:100; background: var(--azul); display:flex; flex-wrap:wrap;
+          gap:4px; padding:10px 20px; }
+    nav a { color:#fff; text-decoration:none; font-size:14px; padding:8px 12px; border-radius:5px; cursor:pointer; }
+    nav a:hover { background: var(--teal); }
+    nav a.activo { background: var(--teal); }
+
+    .contenedor { max-width:1100px; margin:0 auto; padding:24px 20px; }
+    h2 { color:var(--azul); font-size:20px; border-left:5px solid var(--teal); padding-left:10px; margin-top:0; }
+    section { background:#fff; border:1px solid #e0e6ea; border-radius:10px; padding:22px 24px;
+              margin-bottom:22px; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+
+    .pagina { display:none; }
+    .pagina.activa { display:block; }
+
+    .cv-cabecera { display:flex; flex-wrap:wrap; gap:24px; align-items:center;
+                   background:linear-gradient(135deg, var(--azul), var(--teal)); color:#fff; border:none; }
+    .cv-cabecera img { width:150px; height:150px; border-radius:50%; object-fit:cover;
+                       border:4px solid rgba(255,255,255,0.8); }
+    .cv-cabecera h1 { margin:0 0 6px; font-size:26px; }
+    .cv-cabecera .cargo { font-size:15px; color:#e4f1f6; margin:0 0 10px; }
+    .cv-cabecera .contacto { font-size:13px; color:#d7eef4; }
+    .cv-cabecera .contacto a { color:#fff; }
+
+    .perfil { font-size:15px; }
+    ul.limpia { margin:8px 0 0; padding-left:20px; }
+    ul.limpia li { margin-bottom:6px; font-size:14px; }
+    .placeholder { color:#777; font-style:italic; }
+    .nota { font-size:12px; color:#666; margin-top:0; margin-bottom:12px; }
+
+    .visor-cont { display:flex; flex-wrap:wrap; gap:16px; }
+    #mapa-ol { flex:1 1 560px; height:520px; border:1px solid #bbb; border-radius:8px; }
+    .panel-sliders { flex:0 0 250px; }
+    .slider-item { margin-bottom:14px; }
+    .slider-item label { display:block; font-size:13px; font-weight:bold; color:var(--azul); margin-bottom:6px; }
+    .slider-item input[type=range] { width:100%; }
+    .descargas-grupo { margin-bottom:18px; }
+    .descargas-grupo h3 { font-size:15px; color:#0f3d5c; margin:0 0 8px; border-bottom:1px solid #e0e6ea; padding-bottom:4px; }
+    .fila-botones { display:flex; flex-wrap:wrap; gap:8px; }
+    a.btn-kml { background:#1b7f9e; color:#fff; text-decoration:none; padding:7px 12px; border-radius:5px; font-size:13px; }
+    a.btn-kml:hover { background:#0f3d5c; }
+    #preview-capa { position:fixed; display:none; z-index:2000; background:#fff; border:1px solid #bbb;
+      border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,0.25); padding:4px; pointer-events:none; }
+    #preview-capa .cap { font-size:11px; color:#555; text-align:center; margin-top:3px; }
+    #preview-capa img { display:block; width:320px; height:auto; max-height:260px; object-fit:contain; background:#f4f6f8; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a id="nav-cv" onclick="mostrar('cv'); return false;">Hoja de vida</a>
+    <a id="nav-visor" onclick="mostrar('visor'); return false;">Visor WMS</a>
+    <a id="nav-descargas" onclick="mostrar('descargas'); return false;">Descargas KML</a>
+    <a id="nav-qgis" onclick="mostrar('qgis'); return false;">Mapa QGIS Cloud</a>
+  </nav>
+
+  <div class="contenedor">
+
+    <!-- PAGINA 1: HOJA DE VIDA -->
+    <div class="pagina" id="p-cv">
+      <section class="cv-cabecera">
+        <img src="foto.jpg" alt="Fotografía de Víctor Hugo Pinto Páez">
+        <div>
+          <h1>Víctor Hugo Pinto Páez</h1>
+          <p class="cargo">Magíster en Prevención y Gestión de Riesgos | Especialista en Gestión de Geoinformación | Teledetección y SIG</p>
+          <p class="contacto">
+            Ibarra, Imbabura, Ecuador &nbsp;|&nbsp; vpintopaez@hotmail.com &nbsp;|&nbsp; WhatsApp +593 999 966 937<br>
+            GitHub: <a href="https://github.com/VICTORSIG1985" target="_blank">VICTORSIG1985</a> &nbsp;|&nbsp;
+            <a href="https://linkedin.com/in/victorpintopaez" target="_blank">LinkedIn</a>
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Perfil</h2>
+        <p class="perfil">Magíster en Prevención y Gestión de Riesgos y Especialista en Gestión de Geoinformación, con veinte años de servicio en la Policía Nacional del Ecuador en análisis espacial y gestión de riesgos. Actualmente investigador y consultor geoespacial, con foco en el riesgo territorial multiamenaza en el Ecuador: movimientos en masa, riesgo agroclimático y desplazamiento superficial con InSAR.</p>
+      </section>
+
+      <section>
+        <h2>Hitos profesionales</h2>
+        <ul class="limpia">
+          <li>20 años de servicio en la Policía Nacional del Ecuador (2005 a 2025); en servicio pasivo desde septiembre de 2025.</li>
+          <li>Analista de Coordinación Operacional (2020 a 2025): análisis espacial del delito con SIG (Hot Spot Analysis Getis-Ord Gi*, densidad de kernel), cartografía temática y estudios de seguridad institucional.</li>
+          <li>Respuesta operativa en el terremoto de Pedernales (Mw 7,8, 2016), el estado de excepción de 2019 y la emergencia sanitaria por COVID-19.</li>
+          <li>Investigación científica en geoinformación y gestión de riesgos, con resultados actualmente en revisión por pares en revistas indexadas (Scopus y Web of Science).</li>
+          <li>Geoportales de datos abiertos publicados con enlace verificable y DOI en Zenodo.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Formación</h2>
+        <ul class="limpia">
+          <li>Doctorado en Ingeniería Geomática, Universidad Politécnica de Madrid (en curso, 2026).</li>
+          <li>Maestría en Teledetección y SIG, Universidad Andina Simón Bolívar (etapa final).</li>
+          <li>Magíster en Prevención y Gestión de Riesgos, mención Variabilidad Climática y Resiliencia Territorial, USGP.</li>
+          <li>Magíster en Educación, mención Docencia e Investigación en Educación Superior, UNEMI.</li>
+          <li>Especialista en Gestión de Geoinformación, mención Proyectos de Ingeniería, UTPL.</li>
+          <li>Licenciado en Gestión de Riesgos y Desastres, UTPL.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Cursos</h2>
+        <ul class="limpia">
+          <li>Curso de Policía Montada, Policía Nacional del Ecuador (720 h).</li>
+          <li>Esfera en la Práctica, estándares humanitarios internacionales, Sphere Association (200 h).</li>
+          <li>Diplomado en Construcción de Paz, Estrategias Educativas y Gestión contra la Violencia, UTPL (200 h).</li>
+          <li>Comité de Operaciones de Emergencia (COE), SNGRE (72 h).</li>
+          <li>Protección de la Niñez y Adolescencia en Situaciones de Emergencia, SNGRE (72 h).</li>
+          <li>Introducción a la Gestión de Riesgos de Desastres, SNGRE (40 h).</li>
+          <li>Prevención de la Violencia Basada en Género, SNGRE (32 h).</li>
+          <li>Prevención, protección, socorro y extinción de incendios (30 h).</li>
+          <li>Plan Familiar de Emergencia y Medidas de Autoprotección (30 h).</li>
+          <li>Sistema de Comando de Incidentes (SCI), curso básico, Policía Nacional (20 h).</li>
+          <li>Generalidades de los RPAS (drones) para la Gestión de Riesgos, FEUTPL (5 h).</li>
+          <li>Adquisiciones y Logística Humanitaria, DisasterReady (5 h).</li>
+          <li>Evaluación Inicial de Necesidades por Eventos Adversos, SNGRE (5 h).</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Intereses</h2>
+        <ul class="limpia">
+          <li>Riesgo territorial multiamenaza en el Ecuador: movimientos en masa, riesgo agroclimático e InSAR.</li>
+          <li>Teledetección, estadística espacial y modelamiento (Random Forest, MaxEnt, Redes Bayesianas, escenarios CMIP6).</li>
+          <li>Infraestructuras de Datos Espaciales, geoportales y datos abiertos reproducibles.</li>
+          <li>Docencia e investigación en educación superior, y emprendimiento digital en geoinformación.</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- PAGINA 2: VISOR OPENLAYERS -->
+    <div class="pagina" id="p-visor">
+      <section>
+        <h2>Visor de capas WMS (OpenLayers)</h2>
+        <p class="nota">Ajuste la transparencia de cada capa con los deslizadores. Capas servidas por WMS desde GeoServer IDESINDE.</p>
+        <div class="visor-cont">
+          <div id="mapa-ol"></div>
+          <div class="panel-sliders">
+            <div class="slider-item">
+              <label>Servicios esenciales (puntos)</label>
+              <input type="range" min="0" max="100" value="100" id="op-servicios">
+            </div>
+            <div class="slider-item">
+              <label>Red vial (líneas)</label>
+              <input type="range" min="0" max="100" value="100" id="op-vias">
+            </div>
+            <div class="slider-item">
+              <label>Zonas residenciales (polígonos)</label>
+              <input type="range" min="0" max="100" value="100" id="op-zonas">
+            </div>
+            <div class="slider-item">
+              <label>Límite cantonal</label>
+              <input type="range" min="0" max="100" value="100" id="op-canton">
+            </div>
+            <div class="slider-item">
+              <label>Mapa base</label>
+              <input type="range" min="0" max="100" value="100" id="op-base">
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PAGINA 3: DESCARGAS (Parte 3) -->
+    <div class="pagina" id="p-descargas">
+      <section>
+        <h2>Gestión de descargas (KML)</h2>
+        <p class="nota">Descargue en KML las capas publicadas por cada estudiante del curso en el servidor GeoServer IDESINDE. Última actualización: 06/12/2026.</p>
+        <div class="descargas-grupo">
+          <h3>Payares</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=Payares:Dpto_Bolivar_UTM&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Dpto_Bolivar_UTM</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=Payares:Municipios&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Municipios</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=Payares:Peajes_Bolivar_UTM&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Peajes_Bolivar_UTM</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=Payares:Precipitacion&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Precipitacion</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=Payares:Rios_Bolivar_UTM&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Rios_Bolivar_UTM</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=Payares:Vias&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Vias</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Anamuro</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=anamuro:Centro_poblado&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Centro_poblado</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=anamuro:limite_juliaca&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">limite_juliaca</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=anamuro:rios&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">rios</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Arias</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=arias:ejes_vias&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">ejes_vias</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=arias:lotes&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">lotes</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=arias:manzanas&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">manzanas</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=arias:nodos_vias&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">nodos_vias</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Cabana</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cabana:Nomenclatura_vial&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Nomenclatura_vial</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cabana:manzanas_prediales&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">manzanas_prediales</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cabana:nomenclatura_domiciliaria&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">nomenclatura_domiciliaria</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Cassia</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cassia:Baricentro&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Baricentro</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cassia:Predio&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Predio</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cassia:vias&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">vias</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Castaneta</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=castaneta:Poligonos&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Poligonos</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=castaneta:Puntos&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Puntos</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=castaneta:lineal&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">lineal</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Choque</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=choque:RVD_MAY_2022&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">RVD_MAY_2022</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=choque:provincia_guarayos&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">provincia_guarayos</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=choque:vertice_de_toponimia&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">vertice_de_toponimia</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Cogollo</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cogollo:Inundacion&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Inundacion</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cogollo:infraestructura&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">infraestructura</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cogollo:instituciones educativas&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">instituciones educativas</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Condarco</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=condarco:Ejes_Muestreo_LaPatrona&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Ejes_Muestreo_LaPatrona</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=condarco:Limite_Predial_La_Patrona&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Limite_Predial_La_Patrona</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=condarco:Vertices_La_Patrona&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Vertices_La_Patrona</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Cotrina</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cotrina:caminos_p&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">caminos_p</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cotrina:comunidades_robore&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">comunidades_robore</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=cotrina:limite_municipal_robore&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">limite_municipal_robore</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Davila</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=davila:alcantarillas&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">alcantarillas</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=davila:manzanas&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">manzanas</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=davila:vias&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">vias</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Guevara</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=guevara:Cuenca&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Cuenca</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=guevara:Morfometria&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Morfometria</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=guevara:reddrenajecuenca&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">reddrenajecuenca</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Lequepi</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=lequepi:municipio_tarija&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">municipio_tarija</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=lequepi:presas_tarija&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">presas_tarija</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=lequepi:vias_tarija&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">vias_tarija</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Mamani</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=mamani:centro_poblados&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">centro_poblados</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=mamani:rios_tacna&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">rios_tacna</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=mamani:tacna&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">tacna</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Mita</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=mita:Ayllus&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Ayllus</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=mita:Centros Poblados&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Centros Poblados</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=mita:Lauca&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">Lauca</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Navarro</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=navarro:eventos_de_riesgo&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">eventos_de_riesgo</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=navarro:red_de_drenaje&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">red_de_drenaje</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=navarro:subcuenca_rio_salado&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">subcuenca_rio_salado</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=navarro:zonificacion_climatica&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">zonificacion_climatica</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Perez</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=perez:delictivos&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">delictivos</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=perez:manzana&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">manzana</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=perez:vias&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">vias</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Ejercicio en clase</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=pinto:canton_ibarra&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">canton_ibarra</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=pinto:poblados_ibarra&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">poblados_ibarra</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=pinto:rios_ibarra&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">rios_ibarra</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Tarea 1</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=pinto_tarea_1:canton_ibarra&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">canton_ibarra</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=pinto_tarea_1:red_vial&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">red_vial</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=pinto_tarea_1:servicios_esenciales&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">servicios_esenciales</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=pinto_tarea_1:zonas_residenciales&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">zonas_residenciales</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Ramirez</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=ramirez:CASAS_AZOGUES&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">CASAS_AZOGUES</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=ramirez:canton_azogues&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">canton_azogues</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=ramirez:cv_azogues&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">cv_azogues</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Ramos</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=ramos:ccpp_p&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">ccpp_p</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=ramos:lagos_a&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">lagos_a</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=ramos:rios_l&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">rios_l</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Retamoso</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=retamoso:municipio_santacruz&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">municipio_santacruz</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=retamoso:punto_aeropuerto&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">punto_aeropuerto</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=retamoso:vias_fundamentales&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">vias_fundamentales</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Salas</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=salas:AreasPCRPB&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">AreasPCRPB</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=salas:PobladosCRPB&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">PobladosCRPB</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=salas:rioscrpb&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">rioscrpb</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Sandoval</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=sandoval:lotes&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">lotes</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=sandoval:puntos&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">puntos</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=sandoval:vias&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">vias</a>
+          </div>
+        </div>
+        <div class="descargas-grupo">
+          <h3>Valenti</h3>
+          <div class="fila-botones">
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=valenti:dem_mizque&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">dem_mizque</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=valenti:linea_ejes_via&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">linea_ejes_via</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=valenti:mascara_urbana_mizque_vec&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">mascara_urbana_mizque_vec</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=valenti:poligon_manzanos&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">poligon_manzanos</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=valenti:punto_area_verde&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">punto_area_verde</a>
+            <a class="btn-kml" href="https://geoserver.idesinde.com:8443/geoserver/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=valenti:puntos_mizque_vec.tif&outputFormat=application/vnd.google-earth.kml%2Bxml" target="_blank">puntos_mizque_vec.tif</a>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- PAGINA 4: QGIS CLOUD (Parte 4) -->
+    <div class="pagina" id="p-qgis">
+      <section>
+        <h2>Mapa en QGIS Cloud</h2>
+        <p class="nota">Mapa interactivo elaborado en QGIS y publicado en QGIS Cloud: 3 capas simbolizadas (servicios, vias, zonas) sobre un mapa base.</p>
+        <iframe src="https://qgiscloud.com/vicsig1985/Ibarra_Servicios_Esenciales/"
+                style="width:100%; height:600px; border:1px solid #bbb; border-radius:8px;"
+                title="Mapa QGIS Cloud - Ibarra" loading="lazy"></iframe>
+      </section>
+    </div>
+
+  </div>
+
+  <script>
+    // Mapa base Esri World Light Gray (sin clave API)
+    var baseEsri = new ol.layer.Tile({
+      source: new ol.source.XYZ({
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        attributions: 'Mapa base: Esri, HERE, Garmin'
+      })
+    });
+
+    // Capas WMS de GeoServer como imagen unica (robusto en OpenLayers)
+    function capaWMS(nombre) {
+      return new ol.layer.Image({
+        source: new ol.source.ImageWMS({
+          url: 'https://geoserver.idesinde.com:8443/geoserver/wms',
+          params: { 'LAYERS': 'pinto_tarea_1:' + nombre },
+          serverType: 'geoserver',
+          ratio: 1
+        })
+      });
+    }
+
+    var capaCanton    = capaWMS('canton_ibarra');        // limite (poligono)
+    var capaZonas     = capaWMS('zonas_residenciales');  // poligonos
+    var capaVias      = capaWMS('red_vial');             // lineas
+    var capaServicios = capaWMS('servicios_esenciales'); // puntos
+
+    // Mapa (orden: base, limite, zonas, vias, servicios arriba)
+    var mapaOL = new ol.Map({
+      target: 'mapa-ol',
+      layers: [ baseEsri, capaCanton, capaZonas, capaVias, capaServicios ],
+      view: new ol.View({
+        center: ol.proj.fromLonLat([-78.18, 0.45]),
+        zoom: 10
+      })
+    });
+
+    // Conexion de cada slider con la opacidad de su capa
+    function conectarSlider(id, capa) {
+      var s = document.getElementById(id);
+      s.addEventListener('input', function () { capa.setOpacity(this.value / 100); });
+    }
+    conectarSlider('op-servicios', capaServicios);
+    conectarSlider('op-vias', capaVias);
+    conectarSlider('op-zonas', capaZonas);
+    conectarSlider('op-canton', capaCanton);
+    conectarSlider('op-base', baseEsri);
+
+    // Navegacion por pestañas
+    function mostrar(id) {
+      var paginas = document.querySelectorAll('.pagina');
+      for (var i = 0; i < paginas.length; i++) { paginas[i].classList.remove('activa'); }
+      document.getElementById('p-' + id).classList.add('activa');
+
+      var enlaces = document.querySelectorAll('nav a');
+      for (var j = 0; j < enlaces.length; j++) { enlaces[j].classList.remove('activo'); }
+      document.getElementById('nav-' + id).classList.add('activo');
+
+      if (id === 'visor') { setTimeout(function () { mapaOL.updateSize(); }, 50); }
+    }
+
+    mostrar('cv');
+  </script>
+
+  <script>
+  (function () {
+    var prev = document.createElement('div');
+    prev.id = 'preview-capa';
+    prev.innerHTML = '<img alt="Vista previa de la capa"><div class="cap"></div>';
+    document.body.appendChild(prev);
+    var img = prev.querySelector('img');
+    var cap = prev.querySelector('.cap');
+
+    function urlPreview(href) {
+      var m = href.match(/typeName=([^&]+)/i);
+      if (!m) return null;
+      return decodeURIComponent(m[1]);
+    }
+
+    document.addEventListener('mouseover', function (e) {
+      var b = e.target.closest ? e.target.closest('.btn-kml') : null;
+      if (!b) return;
+      var tn = urlPreview(b.getAttribute('href'));
+      if (!tn) return;
+      img.src = 'https://geoserver.idesinde.com:8443/geoserver/wms/reflect?layers=' +
+                encodeURIComponent(tn) + '&format=image/png&width=320';
+      cap.textContent = tn;
+      prev.style.display = 'block';
+    });
+    document.addEventListener('mousemove', function (e) {
+      if (prev.style.display !== 'block') return;
+      var x = e.clientX + 16, y = e.clientY + 16, w = 340, h = 300;
+      if (x + w > window.innerWidth) x = e.clientX - w - 16;
+      if (y + h > window.innerHeight) y = window.innerHeight - h - 10;
+      if (x < 0) x = 10; if (y < 0) y = 10;
+      prev.style.left = x + 'px';
+      prev.style.top = y + 'px';
+    });
+    document.addEventListener('mouseout', function (e) {
+      var b = e.target.closest ? e.target.closest('.btn-kml') : null;
+      if (b) prev.style.display = 'none';
+    });
+  })();
+  </script>
+
+</body>
+</html>
